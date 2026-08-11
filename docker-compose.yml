@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: lingo_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lingo
+      POSTGRES_PASSWORD: lingo
+      POSTGRES_DB: lingo
+    ports:
+      - "5432:5432"
+    volumes:
+      - lingo_pg:/var/lib/postgresql/data
+
+volumes:
+  lingo_pg:
