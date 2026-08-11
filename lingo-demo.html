@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Lingo · 英文單字練習（示範版）</title>
+<style>
+  :root {
+    --brand: #1f7aff;
+    --brand-d: #0a5fe0;
+    --bg: #f7f8fa;
+    --ok: #16a34a;
+    --bad: #dc2626;
+    --amber: #d97706;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: #17171a;
+  }
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: #fff;
+    position: relative;
+    box-shadow: 0 0 40px rgba(0,0,0,0.04);
+    padding-bottom: 64px;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid #eee;
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 600; font-size: 16px;
+  }
+  .page { padding: 16px; }
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .stat {
+    background: #fff; border: 1px solid #eee; border-radius: 16px; padding: 16px;
+  }
+  .stat .v { font-size: 24px; font-weight: 700; }
+  .stat .l { font-size: 12px; color: #999; margin-top: 4px; }
+  .hero {
+    background: linear-gradient(135deg, var(--brand), var(--brand-d));
+    color: #fff; border-radius: 20px; padding: 20px; margin-bottom: 16px;
+  }
+  .hero .v { font-size: 36px; font-weight: 800; margin-top: 4px; }
+  .btn {
+    display: block; width: 100%; text-align: center;
+    border: none; border-radius: 14px; padding: 14px;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: transform .08s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--brand); color: #fff; }
+  .btn-soft { background: #eef6ff; color: var(--brand); }
+  .btn-ok { background: #dcfce7; color: var(--ok); }
+  .btn-amber { background: #fef3c7; color: var(--amber); }
+  .btn-bad { background: #fee2e2; color: var(--bad); }
+  .btn-ghost { background: #f3f4f6; color: #555; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .flip {
+    width: 100%; aspect-ratio: 3/4; max-height: 320px;
+    border: 1px solid #eee; border-radius: 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; cursor: pointer; user-select: none;
+    background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.04);
+  }
+  .flip .term { font-size: 30px; font-weight: 700; text-align: center; }
+  .flip .ph { font-size: 14px; color: #999; margin-top: 8px; }
+  .flip .hint { font-size: 12px; color: #ccc; margin-top: 12px; }
+  .flip .mean { font-size: 24px; font-weight: 600; color: var(--brand); text-align: center; }
+  .flip .ex { font-size: 13px; color: #666; margin-top: 14px; text-align: center; line-height: 1.5; }
+  .progress-dots { text-align: center; color: #999; font-size: 12px; margin: 12px 0; }
+  .q {
+    background: #fff; border: 1px solid #eee; border-radius: 16px; padding: 16px; margin-bottom: 16px;
+  }
+  .q .n { font-weight: 600; margin-bottom: 12px; }
+  .opt {
+    display: block; width: 100%; text-align: left;
+    border: 1px solid #eee; border-radius: 12px; padding: 12px; margin-bottom: 8px;
+    font-size: 14px; cursor: pointer; background: #fff;
+  }
+  .opt.sel { border-color: var(--brand); background: #eef6ff; color: var(--brand); }
+  .center { text-align: center; padding: 40px 16px; }
+  .big { font-size: 44px; }
+  .muted { color: #999; font-size: 14px; }
+  .word-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 4px; border-bottom: 1px solid #f3f4f6; }
+  .word-item .t { font-weight: 600; }
+  .word-item .m { font-size: 13px; color: #666; }
+  .word-item .ex { font-size: 12px; color: #999; margin-top: 2px; }
+  .tag { font-size: 10px; color: var(--brand); background: #eef6ff; padding: 1px 6px; border-radius: 6px; margin-left: 6px; }
+  .tag-learned { color: var(--ok); background: #dcfce7; }
+  .search {
+    width: 100%; border: 1px solid #e5e7eb; border-radius: 12px;
+    padding: 12px; font-size: 15px; outline: none; margin-bottom: 12px;
+  }
+  .search:focus { border-color: var(--brand); }
+  nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px; background: #fff;
+    border-top: 1px solid #eee; display: flex; z-index: 30;
+  }
+  nav a {
+    flex: 1; text-align: center; padding: 8px 0; text-decoration: none;
+    color: #999; font-size: 11px;
+  }
+  nav a .ic { font-size: 20px; display: block; line-height: 1; }
+  nav a.active { color: var(--brand); }
+  .hidden { display: none !important; }
+  .note {
+    background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+    border-radius: 12px; padding: 12px; font-size: 12px; margin: 12px 0; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar"><span id="title">Lingo</span><span id="titleRight"></span></div>
+
+  <!-- 首頁 -->
+  <section id="page-home" class="page">
+    <div class="hero">
+      <div class="muted" style="opacity:.9">今天待複習</div>
+      <div class="v" id="dueCount">0</div>
+      <div class="muted" style="opacity:.9">個單字等著你鞏固</div>
+    </div>
+    <div class="row2">
+      <button class="btn btn-primary" onclick="go('review')">🔁 開始複習</button>
+      <button class="btn btn-ok" onclick="go('quiz')">✍️ 測驗模式</button>
+    </div>
+    <div class="card-grid">
+      <div class="stat"><div class="v" id="learnedCount">0</div><div class="l">已學單字</div></div>
+      <div class="stat"><div class="v" id="streakCount">0</div><div class="l">連續天數</div></div>
+      <div class="stat"><div class="v" id="totalCount">0</div><div class="l">詞庫總量</div></div>
+      <div class="stat"><div class="v" id="accCount">—</div><div class="l">測驗正確率</div></div>
+    </div>
+    <button class="btn btn-soft" onclick="go('words')">📚 單字庫（<span id="notLearned">0</span> 個待學）</button>
+    <div class="note">這是<b>示範版</b>：資料只存在你這台瀏覽器（localStorage），重新整理不會不見，但換裝置或清瀏覽器紀錄會消失。完整版會連雲端資料庫。</div>
+  </section>
+
+  <!-- 複習 -->
+  <section id="page-review" class="page hidden">
+    <div id="reviewBox"></div>
+  </section>
+
+  <!-- 測驗 -->
+  <section id="page-quiz" class="page hidden">
+    <div id="quizBox"></div>
+  </section>
+
+  <!-- 單字庫 -->
+  <section id="page-words" class="page hidden">
+    <input class="search" id="wordSearch" placeholder="搜尋英文或中文…" oninput="renderWords()" />
+    <div id="wordList"></div>
+  </section>
+
+  <nav>
+    <a href="#" id="nav-home" class="active" onclick="go('home');return false;"><span class="ic">🏠</span>首頁</a>
+    <a href="#" id="nav-review" onclick="go('review');return false;"><span class="ic">🔁</span>複習</a>
+    <a href="#" id="nav-quiz" onclick="go('quiz');return false;"><span class="ic">✍️</span>測驗</a>
+    <a href="#" id="nav-words" onclick="go('words');return false;"><span class="ic">📚</span>單字庫</a>
+  </nav>
+</div>
+
+<script>
+/* ---------------- 資料 ---------------- */
+const WORDS = [
+  {term:"apple",ph:"/ˈæp.əl/",meaning:"蘋果",ex:"She ate a red apple.",exzh:"她吃了一顆紅蘋果。",level:"A1"},
+  {term:"book",ph:"/bʊk/",meaning:"書",ex:"I read a book every night.",exzh:"我每晚讀一本書。",level:"A1"},
+  {term:"happy",ph:"/ˈhæp.i/",meaning:"快樂的",ex:"He is happy today.",exzh:"他今天很快樂。",level:"A1"},
+  {term:"water",ph:"/ˈwɔː.tər/",meaning:"水",ex:"Can I have a glass of water?",exzh:"我可以喝杯水嗎？",level:"A1"},
+  {term:"friend",ph:"/frend/",meaning:"朋友",ex:"She is my best friend.",exzh:"她是我最好的朋友。",level:"A1"},
+  {term:"school",ph:"/skuːl/",meaning:"學校",ex:"The children go to school.",exzh:"孩子們去上學。",level:"A1"},
+  {term:"eat",ph:"/iːt/",meaning:"吃",ex:"We eat dinner at seven.",exzh:"我們七點吃晚餐。",level:"A1"},
+  {term:"run",ph:"/rʌn/",meaning:"跑",ex:"He likes to run in the park.",exzh:"他喜歡在公園跑步。",level:"A1"},
+  {term:"big",ph:"/bɪɡ/",meaning:"大的",ex:"They live in a big house.",exzh:"他們住在一棟大房子裡。",level:"A1"},
+  {term:"small",ph:"/smɔːl/",meaning:"小的",ex:"She has a small dog.",exzh:"她有一隻小狗。",level:"A1"},
+  {term:"improve",ph:"/ɪmˈpruːv/",meaning:"改善；增進",ex:"I want to improve my English.",exzh:"我想增進我的英文。",level:"A2"},
+  {term:"decide",ph:"/dɪˈsaɪd/",meaning:"決定",ex:"We decided to go home.",exzh:"我們決定回家。",level:"A2"},
+  {term:"believe",ph:"/bɪˈliːv/",meaning:"相信",ex:"I believe you.",exzh:"我相信你。",level:"A2"},
+  {term:"comfortable",ph:"/ˈkʌm.fə.tə.bəl/",meaning:"舒服的",ex:"This chair is very comfortable.",exzh:"這張椅子很舒服。",level:"A2"},
+  {term:"exercise",ph:"/ˈek.sə.saɪz/",meaning:"運動；練習",ex:"Daily exercise is healthy.",exzh:"每天運動有益健康。",level:"A2"},
+  {term:"suggest",ph:"/səˈdʒest/",meaning:"建議",ex:"Can you suggest a book?",exzh:"你可以推薦一本書嗎？",level:"B1"},
+  {term:"achieve",ph:"/əˈtʃiːv/",meaning:"達成；實現",ex:"She achieved her goal.",exzh:"她達成了目標。",level:"B1"},
+  {term:"require",ph:"/rɪˈkwaɪər/",meaning:"需要；要求",ex:"The job requires English.",exzh:"這份工作需要英文。",level:"B1"},
+  {term:"benefit",ph:"/ˈben.ə.fɪt/",meaning:"好處；受益",ex:"Reading has many benefits.",exzh:"閱讀有很多好處。",level:"B1"},
+  {term:"environment",ph:"/ɪnˈvaɪ.rən.mənt/",meaning:"環境",ex:"We must protect the environment.",exzh:"我們必須保護環境。",level:"B1"},
+];
+
+/* ---------------- 狀態 (localStorage) ---------------- */
+const KEY = "lingo_demo_v1";
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+}
+function saveState(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
+let state = loadState();
+if (!state.cards) {
+  state.cards = {}; // term -> {ease,interval,repetitions,dueTs,lastReviewedTs}
+  state.quizzes = []; // {ts, correct, total}
+  state.streakDay = null;
+  saveState(state);
+}
+
+/* ---------------- SM-2 ---------------- */
+function reviewSm2(prev, quality, now) {
+  let { ease, interval, repetitions } = prev;
+  if (!ease) ease = 2.5;
+  if (!interval) interval = 0;
+  if (!repetitions) repetitions = 0;
+  if (quality < 3) {
+    repetitions = 0; interval = 0;
+  } else {
+    repetitions += 1;
+    if (repetitions === 1) interval = 1;
+    else if (repetitions === 2) interval = 6;
+    else interval = Math.round(interval * ease);
+  }
+  ease = ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
+  if (ease < 1.3) ease = 1.3;
+  const due = new Date(now);
+  due.setDate(due.getDate() + interval);
+  return { ease, interval, repetitions, dueTs: due.getTime() };
+}
+
+/* ---------------- 工具 ---------------- */
+function todayKey() { return new Date().toISOString().slice(0, 10); }
+function updateStreak() {
+  const t = todayKey();
+  if (state.streakDay !== t) {
+    // 若昨天有練，+1；否則重置為 1
+    const y = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    state.streak = (state.streakDay === y) ? (state.streak || 0) + 1 : 1;
+    state.streakDay = t;
+    saveState(state);
+  }
+}
+
+/* ---------------- 導覽 ---------------- */
+const TITLES = { home: "Lingo", review: "複習", quiz: "測驗", words: "單字庫" };
+function go(page) {
+  document.querySelectorAll("section").forEach(s => s.classList.add("hidden"));
+  document.getElementById("page-" + page).classList.remove("hidden");
+  document.querySelectorAll("nav a").forEach(a => a.classList.remove("active"));
+  document.getElementById("nav-" + page).classList.add("active");
+  document.getElementById("title").textContent = TITLES[page];
+  document.getElementById("titleRight").textContent = "";
+  if (page === "home") renderHome();
+  if (page === "review") renderReview();
+  if (page === "quiz") renderQuizConfig();
+  if (page === "words") renderWords();
+  window.scrollTo(0, 0);
+}
+
+/* ---------------- 首頁 ---------------- */
+function renderHome() {
+  const now = Date.now();
+  const cards = Object.entries(state.cards);
+  const learned = cards.length;
+  const due = cards.filter(([, c]) => c.dueTs <= now).length;
+  const total = WORDS.length;
+  const notLearned = total - learned;
+  document.getElementById("dueCount").textContent = due;
+  document.getElementById("learnedCount").textContent = learned;
+  document.getElementById("totalCount").textContent = total;
+  document.getElementById("notLearned").textContent = notLearned;
+  const q = state.quizzes;
+  document.getElementById("accCount").textContent = q.length
+    ? Math.round(q.reduce((s, x) => s + x.correct, 0) / q.reduce((s, x) => s + x.total, 0) * 100) + "%"
+    : "—";
+  document.getElementById("streakCount").textContent = state.streak || 0;
+}
+
+/* ---------------- 複習 ---------------- */
+let reviewQueue = [];
+let reviewIdx = 0;
+let reviewFlipped = false;
+
+function buildReviewQueue() {
+  const now = Date.now();
+  const due = WORDS.filter(w => {
+    const c = state.cards[w.term];
+    return c && c.dueTs <= now;
+  });
+  const learnedSet = new Set(Object.keys(state.cards));
+  const fresh = WORDS.filter(w => !learnedSet.has(w.term)).slice(0, Math.max(0, 10 - due.length));
+  return [...due, ...fresh];
+}
+
+function renderReview() {
+  reviewQueue = buildReviewQueue();
+  reviewIdx = 0;
+  reviewFlipped = false;
+  paintReview();
+}
+
+function paintReview() {
+  const box = document.getElementById("reviewBox");
+  if (reviewQueue.length === 0) {
+    box.innerHTML = `<div class="center"><div class="big">🎉</div><p class="muted">今天沒有到期單字，去單字庫學新字吧！</p><button class="btn btn-soft" onclick="go('words')">去單字庫</button></div>`;
+    return;
+  }
+  if (reviewIdx >= reviewQueue.length) {
+    box.innerHTML = `<div class="center"><div class="big">🎉</div><p>本輪複習完成！</p><p class="muted">練習了 ${reviewQueue.length} 張卡片</p><button class="btn btn-primary" onclick="renderReview()">再來一輪</button></div>`;
+    return;
+  }
+  const w = reviewQueue[reviewIdx];
+  box.innerHTML = `
+    <div class="progress-dots">${reviewIdx + 1} / ${reviewQueue.length}</div>
+    <div class="flip" id="flip" onclick="flipCard()">
+      ${reviewFlipped ? `
+        <div class="mean">${w.meaning}</div>
+        <div class="ex">“${w.ex}”<br>${w.exzh}</div>
+      ` : `
+        <div class="term">${w.term}</div>
+        <div class="ph">${w.ph}</div>
+        <div class="hint">點擊翻面</div>
+      `}
+    </div>
+    ${reviewFlipped ? `
+      <div class="row2" style="margin-top:16px">
+        <button class="btn btn-bad" onclick="grade(0)">忘了</button>
+        <button class="btn btn-amber" onclick="grade(3)">模糊</button>
+      </div>
+      <button class="btn btn-ok" onclick="grade(5)">記得</button>
+    ` : `
+      <button class="btn btn-primary" style="margin-top:16px" onclick="flipCard()">顯示答案</button>
+    `}
+  `;
+}
+function flipCard() { reviewFlipped = !reviewFlipped; paintReview(); }
+
+function grade(quality) {
+  const w = reviewQueue[reviewIdx];
+  const prev = state.cards[w.term] || {};
+  const res = reviewSm2(prev, quality, Date.now());
+  state.cards[w.term] = { ...res, lastReviewedTs: Date.now() };
+  updateStreak();
+  saveState(state);
+  reviewIdx += 1;
+  reviewFlipped = false;
+  paintReview();
+  renderHome();
+}
+
+/* ---------------- 測驗 ---------------- */
+let quizMode = "zh-to-en";
+let quizQs = [];
+let quizAns = {};
+let quizPhase = "config";
+
+function renderQuizConfig() {
+  quizPhase = "config";
+  document.getElementById("quizBox").innerHTML = `
+    <p class="muted" style="margin-bottom:12px">系統從你學過的單字出題（沒學過就從全部出）：</p>
+    <div class="row2">
+      <button class="btn ${quizMode==='zh-to-en'?'btn-primary':'btn-ghost'}" onclick="quizMode='zh-to-en';renderQuizConfig()">🇹🇼➡️🇬🇧<br><span style="font-size:12px">中翻英</span></button>
+      <button class="btn ${quizMode==='en-to-zh'?'btn-primary':'btn-ghost'}" onclick="quizMode='en-to-zh';renderQuizConfig()">🇬🇧➡️🇹🇼<br><span style="font-size:12px">英翻中</span></button>
+    </div>
+    <button class="btn btn-primary" onclick="startQuiz()">開始測驗（10 題）</button>
+  `;
+}
+
+function shuffle(a) { return [...a].sort(() => Math.random() - 0.5); }
+
+function startQuiz() {
+  const learnedTerms = Object.keys(state.cards);
+  const pool = (learnedTerms.length ? WORDS.filter(w => learnedTerms.includes(w.term)) : WORDS).slice();
+  const picked = shuffle(pool).slice(0, 10);
+  quizQs = picked.map(w => {
+    const distract = shuffle(WORDS.filter(x => x.term !== w.term)).slice(0, 3);
+    const opts = quizMode === "zh-to-en"
+      ? shuffle([w.term, ...distract.map(d => d.term)])
+      : shuffle([w.meaning, ...distract.map(d => d.meaning)]);
+    return {
+      term: w.term,
+      prompt: quizMode === "zh-to-en" ? w.meaning : w.term,
+      options: opts,
+      answer: quizMode === "zh-to-en" ? w.term : w.meaning,
+    };
+  });
+  quizAns = {};
+  quizPhase = "play";
+  paintQuiz();
+}
+
+function paintQuiz() {
+  const box = document.getElementById("quizBox");
+  if (quizPhase === "result") return;
+  box.innerHTML = quizQs.map((q, i) => `
+    <div class="q">
+      <div class="n">${i + 1}. ${q.prompt}</div>
+      ${q.options.map(o => `
+        <button class="opt ${quizAns[i]===o?'sel':''}" onclick="pick(${i},'${o.replace(/'/g,"\\'")}')">${o}</button>
+      `).join("")}
+    </div>
+  `).join("") + `<button class="btn btn-primary" onclick="submitQuiz()">交卷</button>`;
+}
+
+function pick(i, o) { quizAns[i] = o; paintQuiz(); }
+
+function submitQuiz() {
+  let correct = 0;
+  quizQs.forEach((q, i) => { if (quizAns[i] === q.answer) correct++; });
+  const total = quizQs.length;
+  state.quizzes.push({ ts: Date.now(), correct, total });
+  updateStreak();
+  saveState(state);
+  renderHome();
+  const score = Math.round(correct / total * 100);
+  const emoji = score >= 80 ? "🌟" : score >= 60 ? "💪" : "📖";
+  document.getElementById("quizBox").innerHTML = `
+    <div class="center">
+      <div class="big">${emoji}</div>
+      <p style="font-size:24px;font-weight:700">${score} 分</p>
+      <p class="muted">答對 ${correct} / ${total}</p>
+      <div class="row2" style="margin-top:16px">
+        <button class="btn btn-primary" onclick="startQuiz()">再測一次</button>
+        <button class="btn btn-ghost" onclick="renderQuizConfig()">換題型</button>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------------- 單字庫 ---------------- */
+function renderWords() {
+  const q = document.getElementById("wordSearch").value.trim().toLowerCase();
+  const list = WORDS.filter(w =>
+    !q || w.term.toLowerCase().includes(q) || w.meaning.toLowerCase().includes(q)
+  );
+  document.getElementById("wordList").innerHTML = list.map(w => {
+    const learned = !!state.cards[w.term];
+    return `
+      <div class="word-item">
+        <div style="flex:1">
+          <div class="t">${w.term}<span class="tag">${w.level}</span>${learned?'<span class="tag tag-learned">已學</span>':''}</div>
+          <div class="m">${w.ph ? w.ph+" · " : ""}${w.meaning}</div>
+          <div class="ex">“${w.ex}” ${w.exzh}</div>
+        </div>
+      </div>`;
+  }).join("") || `<p class="muted" style="text-align:center;margin-top:20px">沒有符合的單字</p>`;
+}
+
+/* ---------------- 啟動 ---------------- */
+renderHome();
+</script>
+</body>
+</html>
