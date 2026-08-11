@@ -155,7 +155,22 @@
 
   <!-- 單字庫 -->
   <section id="page-words" class="page hidden">
-    <input class="search" id="wordSearch" placeholder="搜尋英文或中文…" oninput="renderWords()" />
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <input class="search" id="wordSearch" placeholder="搜尋英文或中文…" oninput="renderWords()" style="margin-bottom:0" />
+      <button class="btn btn-primary" style="white-space:nowrap;width:auto;padding:0 16px" onclick="toggleAddWord()">＋新增</button>
+    </div>
+    <div id="addWordBox" class="hidden">
+      <div style="background:#f3f4f6;border-radius:16px;padding:14px;margin-bottom:12px">
+        <input class="search" id="awTerm" placeholder="英文單字（必填）" style="margin-bottom:8px" />
+        <input class="search" id="awMeaning" placeholder="中文意思（必填）" style="margin-bottom:8px" />
+        <input class="search" id="awPh" placeholder="音標（選填）" style="margin-bottom:8px" />
+        <input class="search" id="awEx" placeholder="英文例句（選填）" style="margin-bottom:8px" />
+        <div class="row2">
+          <button class="btn btn-ok" onclick="addWord()">儲存</button>
+          <button class="btn btn-ghost" onclick="toggleAddWord()">取消</button>
+        </div>
+      </div>
+    </div>
     <div id="wordList"></div>
   </section>
 
@@ -169,7 +184,7 @@
 
 <script>
 /* ---------------- 資料 ---------------- */
-const WORDS = [
+const BASE_WORDS = [
   {term:"apple",ph:"/ˈæp.əl/",meaning:"蘋果",ex:"She ate a red apple.",exzh:"她吃了一顆紅蘋果。",level:"A1"},
   {term:"book",ph:"/bʊk/",meaning:"書",ex:"I read a book every night.",exzh:"我每晚讀一本書。",level:"A1"},
   {term:"happy",ph:"/ˈhæp.i/",meaning:"快樂的",ex:"He is happy today.",exzh:"他今天很快樂。",level:"A1"},
@@ -192,6 +207,29 @@ const WORDS = [
   {term:"environment",ph:"/ɪnˈvaɪ.rən.mənt/",meaning:"環境",ex:"We must protect the environment.",exzh:"我們必須保護環境。",level:"B1"},
 ];
 
+/* ---------------- 使用者自建單字 + 合併 ---------------- */
+function allWords() {
+  const custom = state.customWords || [];
+  return [...BASE_WORDS, ...custom];
+}
+
+/* ---------------- 發音 (Web Speech API) ---------------- */
+function speak(text) {
+  try {
+    if (!("speechSynthesis" in window)) {
+      alert("你的瀏覽器不支援發音功能，建議用 Chrome / Edge / Safari");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
 /* ---------------- 狀態 (localStorage) ---------------- */
 const KEY = "lingo_demo_v1";
 function loadState() {
@@ -203,6 +241,7 @@ if (!state.cards) {
   state.cards = {}; // term -> {ease,interval,repetitions,dueTs,lastReviewedTs}
   state.quizzes = []; // {ts, correct, total}
   state.streakDay = null;
+  state.customWords = []; // 使用者自建單字
   saveState(state);
 }
 
@@ -262,7 +301,7 @@ function renderHome() {
   const cards = Object.entries(state.cards);
   const learned = cards.length;
   const due = cards.filter(([, c]) => c.dueTs <= now).length;
-  const total = WORDS.length;
+  const total = allWords().length;
   const notLearned = total - learned;
   document.getElementById("dueCount").textContent = due;
   document.getElementById("learnedCount").textContent = learned;
@@ -282,12 +321,12 @@ let reviewFlipped = false;
 
 function buildReviewQueue() {
   const now = Date.now();
-  const due = WORDS.filter(w => {
+  const due = allWords().filter(w => {
     const c = state.cards[w.term];
     return c && c.dueTs <= now;
   });
   const learnedSet = new Set(Object.keys(state.cards));
-  const fresh = WORDS.filter(w => !learnedSet.has(w.term)).slice(0, Math.max(0, 10 - due.length));
+  const fresh = allWords().filter(w => !learnedSet.has(w.term)).slice(0, Math.max(0, 10 - due.length));
   return [...due, ...fresh];
 }
 
@@ -315,9 +354,11 @@ function paintReview() {
       ${reviewFlipped ? `
         <div class="mean">${w.meaning}</div>
         <div class="ex">“${w.ex}”<br>${w.exzh}</div>
+        <button class="btn btn-soft" style="margin-top:14px" onclick="event.stopPropagation();speak('${w.term.replace(/'/g,"\\'")}')">🔊 聽發音</button>
       ` : `
         <div class="term">${w.term}</div>
         <div class="ph">${w.ph}</div>
+        <button class="btn btn-soft" style="margin-top:6px" onclick="event.stopPropagation();speak('${w.term.replace(/'/g,"\\'")}')">🔊 聽發音</button>
         <div class="hint">點擊翻面</div>
       `}
     </div>
@@ -369,10 +410,10 @@ function shuffle(a) { return [...a].sort(() => Math.random() - 0.5); }
 
 function startQuiz() {
   const learnedTerms = Object.keys(state.cards);
-  const pool = (learnedTerms.length ? WORDS.filter(w => learnedTerms.includes(w.term)) : WORDS).slice();
+  const pool = (learnedTerms.length ? allWords().filter(w => learnedTerms.includes(w.term)) : allWords()).slice();
   const picked = shuffle(pool).slice(0, 10);
   quizQs = picked.map(w => {
-    const distract = shuffle(WORDS.filter(x => x.term !== w.term)).slice(0, 3);
+    const distract = shuffle(allWords().filter(x => x.term !== w.term)).slice(0, 3);
     const opts = quizMode === "zh-to-en"
       ? shuffle([w.term, ...distract.map(d => d.term)])
       : shuffle([w.meaning, ...distract.map(d => d.meaning)]);
@@ -427,20 +468,46 @@ function submitQuiz() {
 }
 
 /* ---------------- 單字庫 ---------------- */
+function toggleAddWord() {
+  document.getElementById("addWordBox").classList.toggle("hidden");
+}
+
+function addWord() {
+  const term = document.getElementById("awTerm").value.trim();
+  const meaning = document.getElementById("awMeaning").value.trim();
+  const ph = document.getElementById("awPh").value.trim();
+  const ex = document.getElementById("awEx").value.trim();
+  if (!term || !meaning) { alert("英文單字和中文意思都要填"); return; }
+  if ((state.customWords || []).some(w => w.term.toLowerCase() === term.toLowerCase())) {
+    alert("這個單字已經有了"); return;
+  }
+  state.customWords = state.customWords || [];
+  state.customWords.push({ term, meaning, phonetic: ph, example: ex, exampleZh: "", level: "自建" });
+  saveState(state);
+  // 清空表單
+  ["awTerm","awMeaning","awPh","awEx"].forEach(id => document.getElementById(id).value = "");
+  document.getElementById("addWordBox").classList.add("hidden");
+  renderWords();
+  renderHome();
+}
+
 function renderWords() {
   const q = document.getElementById("wordSearch").value.trim().toLowerCase();
-  const list = WORDS.filter(w =>
+  const list = allWords().filter(w =>
     !q || w.term.toLowerCase().includes(q) || w.meaning.toLowerCase().includes(q)
   );
+  const customSet = new Set((state.customWords || []).map(w => w.term));
   document.getElementById("wordList").innerHTML = list.map(w => {
     const learned = !!state.cards[w.term];
+    const isCustom = customSet.has(w.term);
     return `
       <div class="word-item">
         <div style="flex:1">
-          <div class="t">${w.term}<span class="tag">${w.level}</span>${learned?'<span class="tag tag-learned">已學</span>':''}</div>
+          <div class="t">${w.term}<span class="tag">${w.level}</span>${isCustom?'<span class="tag">自建</span>':''}${learned?'<span class="tag tag-learned">已學</span>':''}</div>
           <div class="m">${w.ph ? w.ph+" · " : ""}${w.meaning}</div>
-          <div class="ex">“${w.ex}” ${w.exzh}</div>
+          <div class="ex">“${w.ex}” ${w.exzh || ""}</div>
         </div>
+        <button onclick="speak('${w.term.replace(/'/g,"\\'")}')" style="border:none;background:#eef6ff;color:var(--brand);border-radius:50%;width:38px;height:38px;font-size:16px;cursor:pointer;flex-shrink:0">🔊</button>
       </div>`;
   }).join("") || `<p class="muted" style="text-align:center;margin-top:20px">沒有符合的單字</p>`;
 }
